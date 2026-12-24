@@ -62,3 +62,68 @@ export class RandomForestBrowserModel {
     this.trees = modelData.trees;
     this.preprocessing = modelData.preprocessing;
   }
+
+  static async load(url = "./model/rf_model.json") {
+    const response = await fetch(url, { cache: "no-cache" });
+    if (!response.ok) {
+      throw new Error(`Failed to load model artifact (${response.status}): ${url}`);
+    }
+    const json = await response.json();
+    return new RandomForestBrowserModel(json);
+  }
+
+  /**
+   * Traverse every tree in the Random Forest ensemble and average leaf distributions.
+   * Matches scikit-learn RandomForestClassifier.predict_proba() output.
+   */
+  predict(featureDict) {
+    const vector = this.features.map((name) => {
+      const val = featureDict[name];
+      if (typeof val !== "number" || Number.isNaN(val)) {
+        throw new Error(`Missing or invalid feature value for '${name}'`);
+      }
+      return val;
+    });
+
+    const numClasses = this.classes.length;
+    const avgProbs = new Float64Array(numClasses);
+
+    for (let t = 0; t < this.trees.length; t++) {
+      const tree = this.trees[t];
+      let node = 0;
+      while (tree.children_left[node] !== -1) {
+        const featIdx = tree.feature[node];
+        const threshold = tree.threshold[node];
+        node = vector[featIdx] <= threshold
+          ? tree.children_left[node]
+          : tree.children_right[node];
+      }
+      const leafProbs = tree.value[node];
+      for (let c = 0; c < numClasses; c++) {
+        avgProbs[c] += leafProbs[c];
+      }
+    }
+
+    const nTrees = this.trees.length;
+    const probabilities = {};
+    let bestIdx = 0;
+    for (let c = 0; c < numClasses; c++) {
+      const prob = avgProbs[c] / nTrees;
+      probabilities[this.classes[c]] = Number(prob.toFixed(4));
+      if (prob > avgProbs[bestIdx] / nTrees) {
+        bestIdx = c;
+      }
+    }
+
+    const predictedClass = this.classes[bestIdx];
+    const confidence = probabilities[predictedClass];
+
+    return {
+      predictedClass,
+      confidence,
+      probabilities,
+      guidance: SAFETY_GUIDANCE[predictedClass],
+      treeCount: nTrees,
+    };
+  }
+}
