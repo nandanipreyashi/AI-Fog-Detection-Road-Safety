@@ -69,3 +69,27 @@ def compute_grayscale(rgb: np.ndarray) -> np.ndarray:
     g = rgb[:, :, 1].astype(np.float32)
     b = rgb[:, :, 2].astype(np.float32)
     return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+def compute_sobel_magnitude(gray: np.ndarray) -> np.ndarray:
+    """Compute 3x3 Sobel gradient magnitude matching JS border-clamped convolution."""
+    gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3, borderType=cv2.BORDER_REPLICATE)
+    gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3, borderType=cv2.BORDER_REPLICATE)
+    return np.sqrt(gx * gx + gy * gy)
+
+
+def compute_dark_channel(rgb: np.ndarray, radius: int = DARK_CHANNEL_RADIUS) -> np.ndarray:
+    """Compute Dark Channel Prior map (min over RGB channels, then local min filter)."""
+    min_rgb = np.min(rgb, axis=2).astype(np.uint8)
+    kernel_size = 2 * radius + 1
+    kernel = np.ones((kernel_size, kernel_size), dtype=np.uint8)
+    return cv2.erode(min_rgb, kernel, borderType=cv2.BORDER_REPLICATE)
+
+
+def extract_features_from_rgb(rgb: np.ndarray) -> Dict[str, float]:
+    """Extract all 8 Computer Vision & atmospheric fog features from a 320x240 RGB image.
+
+    Features:
+        1. brightness: Mean ITU-R BT.601 luminance [0, 255].
+        2. contrast: Global standard deviation of luminance.
+        3. saturation: Mean HSV saturation scaled to [0, 255].
