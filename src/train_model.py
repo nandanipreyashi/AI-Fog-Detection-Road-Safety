@@ -229,3 +229,74 @@ def train_and_export(dataset_dir: Path = DATASET_DIR, model_dir: Path = MODEL_DI
 
     df.to_csv(dataset_dir / "features_extracted.csv", index=False)
     train_df, val_df, test_df = split_dataset(df, seed=RANDOM_SEED)
+
+    X_train = train_df[FEATURE_NAMES].to_numpy(dtype=np.float32)
+    y_train = train_df["label_id"].to_numpy(dtype=np.int64)
+    X_val = val_df[FEATURE_NAMES].to_numpy(dtype=np.float32)
+    y_val = val_df["label_id"].to_numpy(dtype=np.int64)
+    X_test = test_df[FEATURE_NAMES].to_numpy(dtype=np.float32)
+    y_test = test_df["label_id"].to_numpy(dtype=np.int64)
+
+    # Benchmark competing classifiers on validation set
+    benchmarks = benchmark_models(X_train, y_train, X_val, y_val)
+
+    # Combine train + val for StratifiedKFold GridSearchCV after validation benchmarking,
+    # keeping test set strictly held out!
+    X_dev = np.vstack([X_train, X_val])
+    y_dev = np.concatenate([y_train, y_val])
+
+    param_grid = {
+        "n_estimators": [45, 75],
+        "max_depth": [8, 12, None],
+        "min_samples_leaf": [1, 2],
+        "class_weight": ["balanced"],
+    }
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_SEED)
+    grid = GridSearchCV(
+        RandomForestClassifier(random_state=RANDOM_SEED),
+        param_grid=param_grid,
+        cv=cv,
+        scoring="f1_macro",
+        n_jobs=-1,
+    )
+    grid.fit(X_dev, y_dev)
+    best_rf: RandomForestClassifier = grid.best_estimator_
+
+    # Final unbiased evaluation on held-out test split
+    test_preds = best_rf.predict(X_test)
+    test_acc = float(accuracy_score(y_test, test_preds))
+    cm = confusion_matrix(y_test, test_preds, labels=[0, 1, 2])
+    cls_report = classification_report(
+        y_test,
+        test_preds,
+        labels=[0, 1, 2],
+        target_names=CLASS_NAMES,
+        output_dict=True,
+        zero_division=0,
+    )
+
+    feature_importances = {
+        name: round(float(imp), 6)
+        for name, imp in zip(FEATURE_NAMES, best_rf.feature_importances_)
+    }
+
+    # Save charts
+    save_evaluation_charts(df, cm, feature_importances, benchmarks)
+
+    # Save joblib pickle for Python CLI
+    joblib.dump(best_rf, model_dir / "rf_model.pkl")
+
+    # Export browser-ready JSON Random Forest representation
+    export_payload = {
+        "model_type": "RandomForestClassifier",
+        "version": "1.0.0",
+        "trained_at_utc": datetime.now(timezone.utc).isoformat(),
+        "classes": CLASS_NAMES,
+        "class_labels": CLASS_LABELS,
+        "features": FEATURE_NAMES,
+        "preprocessing": {
+            "width": IMAGE_WIDTH,
+            "height": IMAGE_HEIGHT,
+            "sobel_edge_threshold": SOBEL_EDGE_THRESHOLD,
+            "dark_channel_radius": DARK_CHANNEL_RADIUS,
+            "local_block_size": LOCAL_BLOCK_SIZE,
