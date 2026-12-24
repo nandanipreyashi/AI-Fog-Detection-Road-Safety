@@ -160,3 +160,58 @@ def apply_koschmieder_fog(
     beta: float,
     airlight: np.ndarray,
 ) -> np.ndarray:
+    """Apply Koschmieder atmospheric scattering model to a clean road scene."""
+    transmission = np.exp(-beta * depth_map)[:, :, np.newaxis]
+    foggy = scene_rgb * transmission + airlight * (1.0 - transmission)
+    return np.clip(foggy, 0, 255).astype(np.uint8)
+
+
+def generate_dataset(
+    images_per_class: int = 120,
+    output_dir: Path = DATASET_DIR,
+    samples_dir: Path = SAMPLES_DIR,
+    seed: int = RANDOM_SEED,
+) -> None:
+    """Generate labeled road dataset and copy curated samples for web demo."""
+    rng = np.random.default_rng(seed)
+    samples_dir.mkdir(parents=True, exist_ok=True)
+
+    sample_picks = {
+        "clear": ["clear_highway.jpg", "clear_overcast.jpg", "clear_dawn.jpg"],
+        "moderate_fog": ["moderate_mist.jpg", "moderate_road.jpg", "moderate_traffic.jpg"],
+        "heavy_fog": ["heavy_dense.jpg", "heavy_highway.jpg", "heavy_whiteout.jpg"],
+    }
+
+    for class_name, (beta_min, beta_max) in CLASS_BETA_RANGES.items():
+        class_dir = output_dir / class_name
+        class_dir.mkdir(parents=True, exist_ok=True)
+
+        for idx in range(images_per_class):
+            scene_rgb, depth_map = _render_road_scene(rng)
+            beta = float(rng.uniform(beta_min, beta_max))
+            airlight_val = rng.uniform(202, 242)
+            airlight = np.array([
+                airlight_val + rng.uniform(-6, 6),
+                airlight_val + rng.uniform(-4, 6),
+                airlight_val + rng.uniform(-2, 10),
+            ], dtype=np.float32)
+
+            foggy_rgb = apply_koschmieder_fog(scene_rgb, depth_map, beta, airlight)
+            # Add realistic camera exposure/gamma variation so brightness alone cannot cheat
+            gamma = float(rng.uniform(0.86, 1.15))
+            foggy_rgb = np.clip(255.0 * ((foggy_rgb.astype(np.float32) / 255.0) ** gamma), 0, 255).astype(np.uint8)
+            foggy_bgr = cv2.cvtColor(foggy_rgb, cv2.COLOR_RGB2BGR)
+
+            out_path = class_dir / f"{class_name}_{idx:03d}.jpg"
+            cv2.imwrite(str(out_path), foggy_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
+
+            if idx < len(sample_picks[class_name]):
+                sample_target = samples_dir / sample_picks[class_name][idx]
+                shutil.copy2(out_path, sample_target)
+
+    print(f"Generated {images_per_class * 3} labeled images in {output_dir}")
+    print(f"Exported {sum(len(v) for v in sample_picks.values())} showcase samples to {samples_dir}")
+
+
+if __name__ == "__main__":
+    generate_dataset()
