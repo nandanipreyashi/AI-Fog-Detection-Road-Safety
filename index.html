@@ -283,3 +283,138 @@
             <p style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:18px;">
               Drag the atmospheric extinction coefficient (<strong>β</strong>) and airlight luminance (<strong>A</strong>)
               below to physically synthesize fog over a clear highway scene and watch the Random Forest classifier
+              respond in real time.
+            </p>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="lab-beta-slider">
+                  <span>Extinction Coefficient (Fog Density β)</span>
+                  <span id="lab-beta-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">β = 0.20</span>
+                </label>
+                <input id="lab-beta-slider" type="range" min="0" max="4" step="0.05" value="0.2" />
+              </div>
+
+              <div class="slider-row">
+                <label for="lab-airlight-slider">
+                  <span>Atmospheric Airlight (A)</span>
+                  <span id="lab-airlight-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">A = 226</span>
+                </label>
+                <input id="lab-airlight-slider" type="range" min="185" max="248" step="1" value="226" />
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+              <span style="font-size:0.86rem;color:var(--text-secondary);">Live Model Decision:</span>
+              <span id="lab-pred-badge" class="badge-pill badge-clear">Loading…</span>
+            </div>
+            <div id="lab-metrics-line" style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-secondary);"></div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="lab-canvas" width="320" height="240"></canvas>
+            <div class="canvas-caption">Real-Time Koschmieder Scattering Simulation</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model Analytics & Evaluation Benchmarks -->
+    <section id="analytics" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Empirical Evaluation (Unbiased Held-Out Test Split)</div>
+            <h2 class="section-title">Model Benchmarks &amp; Safety-Critical Recall</h2>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="panel">
+            <h3 style="font-family:var(--font-display);font-size:1.1rem;">Per-Class Test Set Performance</h3>
+            <p style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">
+              Missing a dense fog scene is safety-critical, so <strong>Heavy Fog Recall</strong> is prioritized alongside Macro F1.
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>Support</th>
+                </tr>
+              </thead>
+              <tbody id="per-class-tbody"></tbody>
+            </table>
+
+            <div class="chart-img-wrap">
+              <img src="./assets/charts/confusion_matrix.png" alt="Random Forest Confusion Matrix" loading="lazy" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 style="font-family:var(--font-display);font-size:1.1rem;">Multi-Classifier Validation Benchmark</h3>
+            <p style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">
+              Comparing 6 scikit-learn classifiers on the validation split under identical features.
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Classifier</th>
+                  <th>Accuracy</th>
+                  <th>Macro F1</th>
+                  <th>Heavy Fog Recall</th>
+                </tr>
+              </thead>
+              <tbody id="benchmark-tbody"></tbody>
+            </table>
+
+            <div class="chart-img-wrap">
+              <img src="./assets/charts/feature_importance.png" alt="Random Forest Feature Importance" loading="lazy" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prediction History -->
+    <section id="history" class="section">
+      <div class="container">
+        <div class="panel">
+          <div class="section-header" style="margin-bottom:12px;">
+            <div>
+              <div class="section-eyebrow">Local Browser Log</div>
+              <h2 class="section-title">Recent Analysis History</h2>
+            </div>
+            <div class="history-controls">
+              <button type="button" class="lens-tab active" data-history-filter="all">All</button>
+              <button type="button" class="lens-tab" data-history-filter="clear">Clear</button>
+              <button type="button" class="lens-tab" data-history-filter="moderate_fog">Moderate</button>
+              <button type="button" class="lens-tab" data-history-filter="heavy_fog">Heavy</button>
+              <button id="export-history-btn" type="button" class="btn btn-secondary btn-sm">Export CSV</button>
+              <button id="clear-history-btn" type="button" class="btn btn-secondary btn-sm">Clear Log</button>
+            </div>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>FogGuard AI</strong> — AI-Based Fog Detection and Road Safety System • Built by Nandani Preyashi
+      </div>
+      <div>
+        <a href="./about.html" style="color:var(--accent-cyan);text-decoration:none;">Documentation &amp; Methodology</a>
+        &nbsp;•&nbsp;
+        <a href="https://github.com/nandanipreyashi" target="_blank" rel="noopener" style="color:var(--text-secondary);text-decoration:none;">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
