@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FogGuard AI — Road Visibility &amp; Fog Detection System</title>
+  <meta
+    name="description"
+    content="AI-Based Fog Detection and Road Safety System using Computer Vision feature extraction and an in-browser Random Forest classifier."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <div class="bg-grid-overlay" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2">
+            <path d="M2 12h4l3-7 4 14 3-7h6" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">FogGuard AI</span>
+          <span class="brand-sub">COMPUTER VISION • ROAD SAFETY</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="./index.html" class="active">Dashboard</a></li>
+          <li><a href="#analyzer">Analyzer</a></li>
+          <li><a href="#fog-lab">Fog Lab</a></li>
+          <li><a href="#analytics">Benchmarks</a></li>
+          <li><a href="#history">History</a></li>
+          <li><a href="./about.html">About &amp; Theory</a></li>
+        </ul>
+      </nav>
+
+      <div id="model-status-pill" class="model-status-pill loading">
+        <span class="status-dot"></span> Loading RF Model…
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-badge">
+            <span>AI / ML + COMPUTER VISION PROTOTYPE</span>
+          </div>
+          <h1>
+            AI-Based <span class="gradient-text">Fog Detection</span> &amp; Road Safety System
+          </h1>
+          <p class="hero-desc">
+            Real-time client-side road visibility telemetry powered by a scikit-learn
+            <strong>Random Forest</strong> ensemble exported directly to browser JavaScript.
+            Upload any highway image to inspect 8 Computer Vision &amp; atmospheric scattering
+            features, live Sobel edge maps, Dark Channel haze veils, and safety advisories.
+          </p>
+          <div class="hero-actions">
+            <a href="#analyzer" class="btn btn-primary">Launch Road Analyzer</a>
+            <a href="#fog-lab" class="btn btn-secondary">Try Live Fog Simulator</a>
+            <a href="./about.html" class="btn btn-secondary">Architecture &amp; Math</a>
+          </div>
+        </div>
+
+        <aside class="hero-telemetry-card" aria-label="Trained Model Telemetry">
+          <div class="telemetry-header">
+            <span class="telemetry-title">Model Telemetry (Held-Out Test Split)</span>
+            <span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--text-muted);">v1.0.0</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-value accent" id="kpi-accuracy">—</div>
+              <div class="kpi-label">Test Set Accuracy</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-value" id="kpi-heavy-recall" style="color:var(--clear-color);">—</div>
+              <div class="kpi-label">Heavy Fog Recall</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-value" id="kpi-trees">—</div>
+              <div class="kpi-label">Random Forest Trees</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-value" id="kpi-dataset">—</div>
+              <div class="kpi-label">Validated Dataset Images</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 6-Stage System Architecture Strip -->
+    <section class="section" style="padding-top:14px;">
+      <div class="container">
+        <div class="pipeline-strip">
+          <div class="pipeline-step">
+            <div class="step-num">STAGE 01</div>
+            <div class="step-title">Image Input</div>
+            <div class="step-desc">Upload road photo or select curated highway benchmark scene.</div>
+          </div>
+          <div class="pipeline-step">
+            <div class="step-num">STAGE 02</div>
+            <div class="step-title">Preprocessing</div>
+            <div class="step-desc">Validate format &amp; standardize frame to 320×240 RGB tensor.</div>
+          </div>
+          <div class="pipeline-step">
+            <div class="step-num">STAGE 03</div>
+            <div class="step-title">CV Extraction</div>
+            <div class="step-desc">Compute Brightness, Contrast, Saturation, Edges &amp; Dark Channel.</div>
+          </div>
+          <div class="pipeline-step">
+            <div class="step-num">STAGE 04</div>
+            <div class="step-title">Random Forest</div>
+            <div class="step-desc">Traverse exported decision trees directly in browser JS.</div>
+          </div>
+          <div class="pipeline-step">
+            <div class="step-num">STAGE 05</div>
+            <div class="step-title">Telemetry &amp; Maps</div>
+            <div class="step-desc">Render Sobel edge density, haze veil &amp; class confidence.</div>
+          </div>
+          <div class="pipeline-step">
+            <div class="step-num">STAGE 06</div>
+            <div class="step-title">Safety Guidance</div>
+            <div class="step-desc">Deliver visibility tier, speed reduction &amp; lighting advice.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Fog Detection Dashboard -->
+    <section id="analyzer" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
