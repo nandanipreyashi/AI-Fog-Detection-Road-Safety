@@ -96,3 +96,57 @@ def load_and_validate_dataset(
                 seen_dhash.add(dhash)
 
             try:
+                feat_dict, _ = extract_features_from_path(img_path)
+            except ValueError:
+                corrupted.append(str(img_path))
+                continue
+
+            row: Dict[str, object] = {
+                "filename": img_path.name,
+                "filepath": str(img_path.relative_to(dataset_dir)),
+                "label": class_name,
+                "label_id": class_idx,
+            }
+            row.update(feat_dict)
+            records.append(row)
+
+    df = pd.DataFrame(records)
+    class_counts = (
+        df["label"].value_counts().reindex(CLASS_NAMES, fill_value=0).to_dict()
+        if not df.empty
+        else {c: 0 for c in CLASS_NAMES}
+    )
+
+    report = DatasetReport(
+        total_files_scanned=total_scanned,
+        valid_images=len(df),
+        corrupted_files=corrupted,
+        exact_duplicates_removed=exact_dups,
+        near_duplicates_removed=near_dups,
+        class_counts=class_counts,
+    )
+    return df, report
+
+
+def split_dataset(
+    df: pd.DataFrame,
+    seed: int = RANDOM_SEED,
+) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Perform a stratified 70/15/15 train/validation/test split without leakage."""
+    if df.empty:
+        raise ValueError("Cannot split an empty dataset.")
+
+    train_df, temp_df = train_test_split(
+        df,
+        test_size=(VAL_RATIO + TEST_RATIO),
+        stratify=df["label_id"],
+        random_state=seed,
+    )
+    relative_test_size = TEST_RATIO / (VAL_RATIO + TEST_RATIO)
+    val_df, test_df = train_test_split(
+        temp_df,
+        test_size=relative_test_size,
+        stratify=temp_df["label_id"],
+        random_state=seed,
+    )
+    return train_df.reset_index(drop=True), val_df.reset_index(drop=True), test_df.reset_index(drop=True)
