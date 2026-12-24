@@ -42,3 +42,30 @@ def load_and_preprocess(image_path: str | Path) -> np.ndarray:
     # Use numpy fromfile + imdecode to support Unicode/space paths safely on Windows
     raw_bytes = np.fromfile(str(path), dtype=np.uint8)
     bgr = cv2.imdecode(raw_bytes, cv2.IMREAD_COLOR)
+    if bgr is None or bgr.size == 0:
+        raise ValueError(f"Failed to decode image (corrupted or unsupported): {path}")
+
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    return preprocess_rgb_array(rgb)
+
+
+def preprocess_rgb_array(rgb: np.ndarray) -> np.ndarray:
+    """Resize an RGB image array to the standard model input dimensions."""
+    if rgb.ndim != 3 or rgb.shape[2] < 3:
+        raise ValueError(f"Expected 3-channel RGB image, got shape {rgb.shape}")
+    rgb_3ch = rgb[:, :, :3]
+    if rgb_3ch.shape[1] != IMAGE_WIDTH or rgb_3ch.shape[0] != IMAGE_HEIGHT:
+        rgb_3ch = cv2.resize(
+            rgb_3ch,
+            (IMAGE_WIDTH, IMAGE_HEIGHT),
+            interpolation=cv2.INTER_LINEAR,
+        )
+    return rgb_3ch.astype(np.uint8, copy=False)
+
+
+def compute_grayscale(rgb: np.ndarray) -> np.ndarray:
+    """Compute ITU-R BT.601 luminance Y in float32 [0, 255]."""
+    r = rgb[:, :, 0].astype(np.float32)
+    g = rgb[:, :, 1].astype(np.float32)
+    b = rgb[:, :, 2].astype(np.float32)
+    return 0.299 * r + 0.587 * g + 0.114 * b
