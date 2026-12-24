@@ -122,3 +122,57 @@ Ai -fog project clg/
 │   └── predict.py                    # Single-image CLI inference tool
 ├── notebooks/
 │   └── Fog_Detection_ML_Pipeline.ipynb
+├── tests/
+│   └── test_pipeline.py              # Pytest parity & monotonicity test suite
+├── assets/
+│   ├── samples/                      # 9 curated 1-click road sample images
+│   └── charts/                       # Generated evaluation plots
+├── docs/                             # College report, abstract, viva Q&A & PPT outline
+├── requirements.txt
+└── pyproject.toml
+```
+
+---
+
+## ⚡ Quickstart (Local & Google Colab)
+
+### 1. Run the Python ML Pipeline & Tests
+```bash
+python -m venv .venv
+.venv\Scripts\activate        # On Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+
+python -m src.generate_dataset
+python -m src.train_model
+pytest -v
+```
+
+### 2. Predict on Any Road Image via CLI
+```bash
+python -m src.predict assets/samples/heavy_dense.jpg --json
+```
+
+### 3. Launch the Interactive Web Dashboard Locally
+```bash
+python -m http.server 8000
+```
+Open **http://localhost:8000** in your browser. *(Use an HTTP server rather than `file://` so `fetch('./model/rf_model.json')` works smoothly.)*
+
+### 4. Run in Google Colab
+Open `notebooks/Fog_Detection_ML_Pipeline.ipynb` in Google Colab to execute the complete pipeline cell by cell.
+
+---
+
+## 🌐 GitHub Pages Zero-Backend Architecture
+
+GitHub Pages serves static assets only and cannot run a Python/Flask backend. To bridge Python ML training with static hosting:
+1. Train and evaluate the `RandomForestClassifier` in Python (`src/train_model.py`).
+2. Serialize every fitted tree's split feature, threshold, and normalized leaf probabilities into `model/rf_model.json`.
+3. Run equivalent preprocessing, feature extraction, and tree voting in `js/feature-extractor.js` and `js/rf-inference.js` using relative `./` paths.
+
+---
+
+## 🔭 Limitations & Future Scope
+
+- **Limitations:** Nighttime headlight glare, heavy rain, and camera motion blur can lower contrast and edge density independently of fog; initial training uses Koschmieder-synthesized highway scenes and benefits from fine-tuning on real dashcam datasets (DAWN, Foggy Cityscapes).
+- **Future Scope:** Live WebRTC dashcam stream inference, OpenWeatherMap/METAR meteorological fusion, calibrated visibility-meter distance estimation, and CNN (MobileNet) vs. Random Forest benchmarking.
