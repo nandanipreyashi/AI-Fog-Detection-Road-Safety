@@ -51,3 +51,48 @@ def compute_dhash(path: Path, hash_size: int = 8) -> str | None:
     if img is None or img.size == 0:
         return None
     resized = cv2.resize(img, (hash_size + 1, hash_size), interpolation=cv2.INTER_AREA)
+    diff = resized[:, 1:] > resized[:, :-1]
+    bits = "".join("1" if bit else "0" for bit in diff.flatten())
+    return f"{int(bits, 2):016x}"
+
+
+def load_and_validate_dataset(
+    dataset_dir: Path = DATASET_DIR,
+    deduplicate: bool = True,
+) -> Tuple[pd.DataFrame, DatasetReport]:
+    """Scan class folders, validate images, remove duplicates, and extract features."""
+    records: List[Dict[str, object]] = []
+    corrupted: List[str] = []
+    seen_sha256: set[str] = set()
+    seen_dhash: set[str] = set()
+    exact_dups = 0
+    near_dups = 0
+    total_scanned = 0
+
+    for class_idx, class_name in enumerate(CLASS_NAMES):
+        class_dir = dataset_dir / class_name
+        if not class_dir.exists():
+            continue
+
+        files = sorted(
+            p for p in class_dir.iterdir()
+            if p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS
+        )
+        for img_path in files:
+            total_scanned += 1
+            if deduplicate:
+                sha = compute_sha256(img_path)
+                if sha in seen_sha256:
+                    exact_dups += 1
+                    continue
+                dhash = compute_dhash(img_path)
+                if dhash is None:
+                    corrupted.append(str(img_path))
+                    continue
+                if dhash in seen_dhash:
+                    near_dups += 1
+                    continue
+                seen_sha256.add(sha)
+                seen_dhash.add(dhash)
+
+            try:
