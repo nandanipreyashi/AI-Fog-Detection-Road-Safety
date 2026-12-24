@@ -147,3 +147,84 @@ export function extractFeaturesAndMaps(imageData, config = DEFAULT_CONFIG) {
   }
   const laplacianVariance = lapVarSum / totalPixels;
 
+  // Separable 2D Minimum Filter for 7x7 Dark Channel Prior (O(W*H*K) instead of O(W*H*K^2))
+  const rowMin = new Uint8Array(totalPixels);
+  for (let y = 0; y < height; y++) {
+    const rowOff = y * width;
+    for (let x = 0; x < width; x++) {
+      let m = 255;
+      for (let dx = -dcRadius; dx <= dcRadius; dx++) {
+        const val = minRgb[rowOff + clampIndex(x + dx, maxX)];
+        if (val < m) m = val;
+      }
+      rowMin[rowOff + x] = m;
+    }
+  }
+
+  const darkChannel = new Uint8Array(totalPixels);
+  let darkSum = 0;
+  for (let y = 0; y < height; y++) {
+    const rowOff = y * width;
+    for (let x = 0; x < width; x++) {
+      let m = 255;
+      for (let dy = -dcRadius; dy <= dcRadius; dy++) {
+        const val = rowMin[clampIndex(y + dy, maxY) * width + x];
+        if (val < m) m = val;
+      }
+      darkChannel[rowOff + x] = m;
+      darkSum += m;
+    }
+  }
+  const darkChannelMean = darkSum / totalPixels;
+
+  // Local RMS Contrast across 40x40 spatial blocks
+  let blockStdSum = 0;
+  let blockCount = 0;
+  const blockPixels = blockSize * blockSize;
+  for (let by = 0; by <= height - blockSize; by += blockSize) {
+    for (let bx = 0; bx <= width - blockSize; bx += blockSize) {
+      let bSum = 0;
+      for (let dy = 0; dy < blockSize; dy++) {
+        const rowOff = (by + dy) * width + bx;
+        for (let dx = 0; dx < blockSize; dx++) {
+          bSum += gray[rowOff + dx];
+        }
+      }
+      const bMean = bSum / blockPixels;
+      let bSq = 0;
+      for (let dy = 0; dy < blockSize; dy++) {
+        const rowOff = (by + dy) * width + bx;
+        for (let dx = 0; dx < blockSize; dx++) {
+          const diff = gray[rowOff + dx] - bMean;
+          bSq += diff * diff;
+        }
+      }
+      blockStdSum += Math.sqrt(bSq / blockPixels);
+      blockCount++;
+    }
+  }
+  const localRmsContrast = blockCount > 0 ? blockStdSum / blockCount : contrast;
+
+  const features = {
+    brightness: Number(brightness.toFixed(6)),
+    contrast: Number(contrast.toFixed(6)),
+    saturation: Number(saturation.toFixed(6)),
+    edge_density: Number(edgeDensity.toFixed(6)),
+    dark_channel_mean: Number(darkChannelMean.toFixed(6)),
+    color_attenuation: Number(colorAttenuation.toFixed(6)),
+    laplacian_variance: Number(laplacianVariance.toFixed(6)),
+    local_rms_contrast: Number(localRmsContrast.toFixed(6)),
+  };
+
+  return {
+    features,
+    maps: {
+      width,
+      height,
+      sobelMap,
+      sobelThreshold,
+      darkChannel,
+      histogram,
+    },
+  };
+}
