@@ -76,3 +76,74 @@ def benchmark_models(
     candidates = {
         "Random Forest": RandomForestClassifier(
             n_estimators=80, max_depth=10, class_weight="balanced", random_state=seed
+        ),
+        "Extra Trees": ExtraTreesClassifier(
+            n_estimators=80, max_depth=10, class_weight="balanced", random_state=seed
+        ),
+        "Gradient Boosting": GradientBoostingClassifier(
+            n_estimators=80, max_depth=4, random_state=seed
+        ),
+        "SVM (RBF)": Pipeline([
+            ("scaler", StandardScaler()),
+            ("clf", SVC(kernel="rbf", C=2.0, class_weight="balanced", random_state=seed)),
+        ]),
+        "Logistic Regression": Pipeline([
+            ("scaler", StandardScaler()),
+            ("clf", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=seed)),
+        ]),
+        "Decision Tree": DecisionTreeClassifier(
+            max_depth=8, class_weight="balanced", random_state=seed
+        ),
+    }
+
+    results: List[Dict[str, Any]] = []
+    for name, model in candidates.items():
+        model.fit(X_train, y_train)
+        preds = model.predict(X_val)
+        acc = float(accuracy_score(y_val, preds))
+        macro_f1 = float(f1_score(y_val, preds, average="macro", zero_division=0))
+        _, recall_per_cls, _, _ = precision_recall_fscore_support(
+            y_val, preds, labels=[0, 1, 2], average=None, zero_division=0
+        )
+        results.append({
+            "model": name,
+            "accuracy": round(acc, 4),
+            "macro_f1": round(macro_f1, 4),
+            "heavy_fog_recall": round(float(recall_per_cls[2]), 4),
+        })
+
+    results.sort(key=lambda r: (r["heavy_fog_recall"], r["macro_f1"]), reverse=True)
+    return results
+
+
+def save_evaluation_charts(
+    df: pd.DataFrame,
+    cm: np.ndarray,
+    feature_importances: Dict[str, float],
+    benchmarks: List[Dict[str, Any]],
+    charts_dir: Path = CHARTS_DIR,
+) -> None:
+    """Generate dark-themed publication charts for README and web analytics."""
+    charts_dir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update({
+        "figure.facecolor": "#0b1220",
+        "axes.facecolor": "#111a2e",
+        "axes.edgecolor": "#2a3b5c",
+        "axes.labelcolor": "#e2e8f0",
+        "xtick.color": "#cbd5e1",
+        "ytick.color": "#cbd5e1",
+        "text.color": "#f8fafc",
+        "font.size": 10,
+    })
+
+    # 1. Confusion Matrix Heatmap
+    fig, ax = plt.subplots(figsize=(6.5, 5.2))
+    labels = [CLASS_LABELS[c] for c in CLASS_NAMES]
+    sns.heatmap(
+        cm,
+        annot=True,
+        fmt="d",
+        cmap="Blues",
+        xticklabels=labels,
+        yticklabels=labels,
+        cbar=False,
