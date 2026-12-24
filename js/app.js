@@ -135,3 +135,136 @@ function updateResultsHUD(prediction, features) {
     prediction.predictedClass === "clear"
       ? "var(--clear-color)"
       : prediction.predictedClass === "moderate_fog"
+        ? "var(--moderate-color)"
+        : "var(--heavy-color)";
+  $("gauge-pct").textContent = `${pct}%`;
+
+  // Class Probability Bars
+  const pClear = Math.round((probabilities.clear || 0) * 100);
+  const pMod = Math.round((probabilities.moderate_fog || 0) * 100);
+  const pHeavy = Math.round((probabilities.heavy_fog || 0) * 100);
+  $("prob-clear-bar").style.width = `${pClear}%`;
+  $("prob-clear-val").textContent = `${pClear}%`;
+  $("prob-moderate-bar").style.width = `${pMod}%`;
+  $("prob-moderate-val").textContent = `${pMod}%`;
+  $("prob-heavy-bar").style.width = `${pHeavy}%`;
+  $("prob-heavy-val").textContent = `${pHeavy}%`;
+
+  // Advisory Telemetry
+  $("advisory-visibility").textContent = guidance.visibilityEstimate;
+  $("advisory-speed").textContent = guidance.speedAdvice;
+  $("advisory-lights").textContent = guidance.headlightAdvice;
+
+  const recList = $("safety-recommendations");
+  recList.innerHTML = guidance.recommendations.map((r) => `<li>${r}</li>`).join("");
+
+  // 8 Extracted Features
+  const featGrid = $("features-grid");
+  featGrid.innerHTML = FEATURE_META.map((meta) => {
+    const raw = features[meta.key];
+    const pctBar = Math.min(100, Math.max(3, (Math.max(0, raw) / meta.max) * 100));
+    return `
+      <div class="feature-card ${meta.core ? "core" : ""}">
+        <div class="feature-top">
+          <span class="feature-name">${meta.label}</span>
+          <span class="feature-val">${meta.fmt(raw)}</span>
+        </div>
+        <div class="feature-bar"><span style="width:${pctBar.toFixed(1)}%"></span></div>
+      </div>
+    `;
+  }).join("");
+}
+
+function analyzeCurrentImage({ recordHistory = true } = {}) {
+  if (!state.model || !state.currentImageData) return;
+
+  const { features, maps } = extractFeaturesAndMaps(
+    state.currentImageData,
+    state.model.preprocessing
+  );
+  const prediction = state.model.predict(features);
+
+  state.currentFeatures = features;
+  state.currentMaps = maps;
+
+  renderStageLens();
+  updateResultsHUD(prediction, features);
+
+  if (recordHistory) {
+    addToHistory({
+      id: Date.now(),
+      name: state.currentName,
+      predictedClass: prediction.predictedClass,
+      label: prediction.guidance.label,
+      confidence: prediction.confidence,
+      brightness: features.brightness,
+      contrast: features.contrast,
+      edgeDensity: features.edge_density,
+      timestamp: new Date().toLocaleString(),
+      thumb: makeThumbnailDataUrl(state.currentImageData),
+    });
+  }
+}
+
+function loadImageElement(src, displayName, { autoAnalyze = true, recordHistory = true } = {}) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    const { imageData } = preprocessImageToRGBA(img, MODEL_IMAGE_WIDTH, MODEL_IMAGE_HEIGHT);
+    state.currentImageData = imageData;
+    state.currentName = displayName;
+    $("file-meta").textContent = `${displayName} • ${img.naturalWidth}×${img.naturalHeight} → 320×240`;
+    if (autoAnalyze) {
+      analyzeCurrentImage({ recordHistory });
+    }
+  };
+  img.src = src;
+}
+
+function renderSampleGallery() {
+  const grid = $("samples-grid");
+  if (!grid) return;
+
+  grid.innerHTML = SAMPLE_SCENES.map(
+    (s, idx) => `
+      <button type="button" class="sample-chip ${idx === 0 ? "selected" : ""}" data-sample-id="${s.id}">
+        <img src="${s.src}" alt="${s.label}" loading="lazy" />
+        <span>${s.label}</span>
+      </button>
+    `
+  ).join("");
+
+  grid.querySelectorAll(".sample-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      grid.querySelectorAll(".sample-chip").forEach((b) => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      const sample = SAMPLE_SCENES.find((s) => s.id === btn.dataset.sampleId);
+      if (sample) {
+        loadImageElement(sample.src, `${sample.id}.jpg`, { autoAnalyze: true, recordHistory: true });
+      }
+    });
+  });
+}
+
+function renderHistory() {
+  const container = $("history-list");
+  if (!container) return;
+
+  const allItems = getHistory();
+  const filtered =
+    state.historyFilter === "all"
+      ? allItems
+      : allItems.filter((item) => item.predictedClass === state.historyFilter);
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="history-empty">No road analyses recorded yet for this filter. Upload or select a road image above!</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered
+    .map((item) => {
+      const badgeClass =
+        item.predictedClass === "clear"
+          ? "badge-clear"
+          : item.predictedClass === "moderate_fog"
+            ? "badge-moderate"
