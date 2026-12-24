@@ -300,3 +300,57 @@ def train_and_export(dataset_dir: Path = DATASET_DIR, model_dir: Path = MODEL_DI
             "sobel_edge_threshold": SOBEL_EDGE_THRESHOLD,
             "dark_channel_radius": DARK_CHANNEL_RADIUS,
             "local_block_size": LOCAL_BLOCK_SIZE,
+        },
+        "hyperparameters": grid.best_params_,
+        "cv_macro_f1": round(float(grid.best_score_), 4),
+        "dataset_summary": {
+            "total_scanned": report.total_files_scanned,
+            "valid_images": report.valid_images,
+            "exact_duplicates_removed": report.exact_duplicates_removed,
+            "near_duplicates_removed": report.near_duplicates_removed,
+            "class_counts": report.class_counts,
+            "splits": {
+                "train": len(train_df),
+                "validation": len(val_df),
+                "test": len(test_df),
+            },
+        },
+        "evaluation": {
+            "test_accuracy": round(test_acc, 4),
+            "macro_f1": round(float(cls_report["macro avg"]["f1-score"]), 4),
+            "weighted_f1": round(float(cls_report["weighted avg"]["f1-score"]), 4),
+            "heavy_fog_recall": round(float(cls_report["heavy_fog"]["recall"]), 4),
+            "confusion_matrix": cm.tolist(),
+            "per_class": {
+                c: {
+                    "precision": round(float(cls_report[c]["precision"]), 4),
+                    "recall": round(float(cls_report[c]["recall"]), 4),
+                    "f1_score": round(float(cls_report[c]["f1-score"]), 4),
+                    "support": int(cls_report[c]["support"]),
+                }
+                for c in CLASS_NAMES
+            },
+        },
+        "benchmarks": benchmarks,
+        "feature_importances": feature_importances,
+        "trees": [export_tree_to_dict(est) for est in best_rf.estimators_],
+    }
+
+    json_path = model_dir / "rf_model.json"
+    with json_path.open("w", encoding="utf-8") as f:
+        json.dump(export_payload, f, separators=(",", ":"))
+
+    # Also write human-readable metadata summary (without the tree arrays)
+    meta_payload = {k: v for k, v in export_payload.items() if k != "trees"}
+    meta_payload["n_trees"] = len(export_payload["trees"])
+    with (model_dir / "model_metadata.json").open("w", encoding="utf-8") as f:
+        json.dump(meta_payload, f, indent=2)
+
+    print(f"Best RF Params: {grid.best_params_} | CV Macro F1: {grid.best_score_:.4f}")
+    print(f"Held-out Test Accuracy: {test_acc:.4f} | Heavy Fog Recall: {cls_report['heavy_fog']['recall']:.4f}")
+    print(f"Exported browser model ({json_path.stat().st_size / 1024:.1f} KB) to {json_path}")
+    return meta_payload
+
+
+if __name__ == "__main__":
+    train_and_export()
