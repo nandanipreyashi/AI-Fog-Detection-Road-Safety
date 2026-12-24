@@ -93,3 +93,32 @@ def extract_features_from_rgb(rgb: np.ndarray) -> Dict[str, float]:
         1. brightness: Mean ITU-R BT.601 luminance [0, 255].
         2. contrast: Global standard deviation of luminance.
         3. saturation: Mean HSV saturation scaled to [0, 255].
+        4. edge_density: Fraction of pixels with Sobel gradient magnitude > threshold.
+        5. dark_channel_mean: Mean of 7x7 Dark Channel Prior map (He et al.).
+        6. color_attenuation: Mean of (Value - Saturation) atmospheric cue (Zhu et al.).
+        7. laplacian_variance: Variance of 3x3 Laplacian response (image sharpness).
+        8. local_rms_contrast: Mean standard deviation across 40x40 spatial blocks.
+    """
+    rgb_std = preprocess_rgb_array(rgb)
+    gray = compute_grayscale(rgb_std)
+
+    # 1. Brightness & 2. Contrast
+    brightness = float(np.mean(gray))
+    contrast = float(np.std(gray))
+
+    # 3. Saturation & 6. Color Attenuation Prior (V - S)
+    rgb_f = rgb_std.astype(np.float32)
+    c_max = np.max(rgb_f, axis=2)
+    c_min = np.min(rgb_f, axis=2)
+    sat = np.where(c_max > 0.0, 255.0 * (c_max - c_min) / np.maximum(c_max, 1e-6), 0.0)
+    saturation = float(np.mean(sat))
+    color_attenuation = float(np.mean(c_max - sat))
+
+    # 4. Edge Density via 3x3 Sobel magnitude
+    sobel_mag = compute_sobel_magnitude(gray)
+    edge_density = float(np.mean(sobel_mag > SOBEL_EDGE_THRESHOLD))
+
+    # 5. Dark Channel Prior
+    dark_channel = compute_dark_channel(rgb_std)
+    dark_channel_mean = float(np.mean(dark_channel))
+
