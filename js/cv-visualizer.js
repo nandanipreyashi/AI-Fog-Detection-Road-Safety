@@ -84,3 +84,78 @@ export function renderHistogramCanvas(canvas, maps, brightnessMean) {
   }
 
   const hist = maps.histogram;
+  let maxBin = 1;
+  for (let i = 0; i < 256; i++) {
+    if (hist[i] > maxBin) maxBin = hist[i];
+  }
+
+  const padL = 22;
+  const padR = 18;
+  const padT = 28;
+  const padB = 34;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+
+  const grad = ctx.createLinearGradient(0, padT, 0, height - padB);
+  grad.addColorStop(0, "rgba(0, 229, 255, 0.92)");
+  grad.addColorStop(1, "rgba(56, 189, 248, 0.18)");
+  ctx.fillStyle = grad;
+
+  for (let i = 0; i < 256; i++) {
+    const barH = (hist[i] / maxBin) * plotH;
+    const x = padL + (i / 256) * plotW;
+    const w = Math.max(1, plotW / 256);
+    ctx.fillRect(x, height - padB - barH, w, barH);
+  }
+
+  // Mean brightness marker
+  const meanX = padL + (Math.min(255, Math.max(0, brightnessMean)) / 255) * plotW;
+  ctx.strokeStyle = "#f59e0b";
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(meanX, padT - 6);
+  ctx.lineTo(meanX, height - padB);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#f59e0b";
+  ctx.font = "11px monospace";
+  ctx.fillText(`Mean Y = ${brightnessMean.toFixed(1)}`, Math.min(meanX + 6, width - 108), padT + 8);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px monospace";
+  ctx.fillText("0 (Dark)", padL, height - 12);
+  ctx.fillText("128", padL + plotW * 0.47, height - 12);
+  ctx.fillText("255 (Bright)", width - 78, height - 12);
+}
+
+/**
+ * Apply depth-dependent Koschmieder atmospheric fog to a 320x240 ImageData buffer.
+ * Assumes horizon near y = 0.40 * height and road foreground at bottom.
+ */
+export function applyKoschmiederFog(sourceImageData, beta, airlight = 228) {
+  const { width, height, data } = sourceImageData;
+  const out = new ImageData(width, height);
+  const dst = out.data;
+  const horizonY = height * 0.4;
+
+  for (let y = 0; y < height; y++) {
+    let depth = 1.0;
+    if (y >= horizonY) {
+      const t = (y - horizonY) / Math.max(height - horizonY - 1, 1);
+      depth = Math.max(0.08, Math.min(1.0, 1.0 - 0.9 * Math.pow(t, 0.75)));
+    }
+    const trans = Math.exp(-beta * depth);
+    const invTrans = 1.0 - trans;
+    const rowOff = y * width * 4;
+
+    for (let x = 0; x < width; x++) {
+      const p = rowOff + x * 4;
+      dst[p] = Math.min(255, Math.max(0, Math.round(data[p] * trans + airlight * invTrans)));
+      dst[p + 1] = Math.min(255, Math.max(0, Math.round(data[p + 1] * trans + airlight * invTrans)));
+      dst[p + 2] = Math.min(255, Math.max(0, Math.round(data[p + 2] * trans + (airlight + 4) * invTrans)));
+      dst[p + 3] = 255;
+    }
+  }
+  return out;
+}
