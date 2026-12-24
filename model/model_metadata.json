@@ -1,0 +1,147 @@
+{
+  "model_type": "RandomForestClassifier",
+  "version": "1.0.0",
+  "trained_at_utc": "2026-12-24T19:09:01.165510+00:00",
+  "classes": [
+    "clear",
+    "moderate_fog",
+    "heavy_fog"
+  ],
+  "class_labels": {
+    "clear": "Clear Road",
+    "moderate_fog": "Moderate Fog",
+    "heavy_fog": "Heavy Fog"
+  },
+  "features": [
+    "brightness",
+    "contrast",
+    "saturation",
+    "edge_density",
+    "dark_channel_mean",
+    "color_attenuation",
+    "laplacian_variance",
+    "local_rms_contrast"
+  ],
+  "preprocessing": {
+    "width": 320,
+    "height": 240,
+    "sobel_edge_threshold": 80.0,
+    "dark_channel_radius": 3,
+    "local_block_size": 40
+  },
+  "hyperparameters": {
+    "class_weight": "balanced",
+    "max_depth": 12,
+    "min_samples_leaf": 1,
+    "n_estimators": 75
+  },
+  "cv_macro_f1": 0.9205,
+  "dataset_summary": {
+    "total_scanned": 360,
+    "valid_images": 360,
+    "exact_duplicates_removed": 0,
+    "near_duplicates_removed": 0,
+    "class_counts": {
+      "clear": 120,
+      "moderate_fog": 120,
+      "heavy_fog": 120
+    },
+    "splits": {
+      "train": 252,
+      "validation": 54,
+      "test": 54
+    }
+  },
+  "evaluation": {
+    "test_accuracy": 0.9259,
+    "macro_f1": 0.9268,
+    "weighted_f1": 0.9268,
+    "heavy_fog_recall": 0.8889,
+    "confusion_matrix": [
+      [
+        17,
+        1,
+        0
+      ],
+      [
+        0,
+        17,
+        1
+      ],
+      [
+        0,
+        2,
+        16
+      ]
+    ],
+    "per_class": {
+      "clear": {
+        "precision": 1.0,
+        "recall": 0.9444,
+        "f1_score": 0.9714,
+        "support": 18
+      },
+      "moderate_fog": {
+        "precision": 0.85,
+        "recall": 0.9444,
+        "f1_score": 0.8947,
+        "support": 18
+      },
+      "heavy_fog": {
+        "precision": 0.9412,
+        "recall": 0.8889,
+        "f1_score": 0.9143,
+        "support": 18
+      }
+    }
+  },
+  "benchmarks": [
+    {
+      "model": "Random Forest",
+      "accuracy": 0.9259,
+      "macro_f1": 0.9268,
+      "heavy_fog_recall": 0.9444
+    },
+    {
+      "model": "Extra Trees",
+      "accuracy": 0.9259,
+      "macro_f1": 0.9268,
+      "heavy_fog_recall": 0.9444
+    },
+    {
+      "model": "Gradient Boosting",
+      "accuracy": 0.9259,
+      "macro_f1": 0.9268,
+      "heavy_fog_recall": 0.9444
+    },
+    {
+      "model": "Decision Tree",
+      "accuracy": 0.8889,
+      "macro_f1": 0.89,
+      "heavy_fog_recall": 0.9444
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.9259,
+      "macro_f1": 0.9259,
+      "heavy_fog_recall": 0.8889
+    },
+    {
+      "model": "SVM (RBF)",
+      "accuracy": 0.9074,
+      "macro_f1": 0.9091,
+      "heavy_fog_recall": 0.8889
+    }
+  ],
+  "feature_importances": {
+    "brightness": 0.125206,
+    "contrast": 0.025961,
+    "saturation": 0.114899,
+    "edge_density": 0.118426,
+    "dark_channel_mean": 0.196586,
+    "color_attenuation": 0.227765,
+    "laplacian_variance": 0.102275,
+    "local_rms_contrast": 0.088882
+  },
+  "n_trees": 75
+}
