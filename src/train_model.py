@@ -147,3 +147,85 @@ def save_evaluation_charts(
         xticklabels=labels,
         yticklabels=labels,
         cbar=False,
+        linewidths=1.0,
+        linecolor="#1e293b",
+        ax=ax,
+    )
+    ax.set_xlabel("Predicted Visibility Class")
+    ax.set_ylabel("True Visibility Class")
+    ax.set_title("Random Forest Test Set Confusion Matrix", pad=12, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(charts_dir / "confusion_matrix.png", dpi=160)
+    plt.close(fig)
+
+    # 2. Feature Importance Bar Chart
+    sorted_feats = sorted(feature_importances.items(), key=lambda kv: kv[1], reverse=False)
+    names = [k.replace("_", " ").title() for k, _ in sorted_feats]
+    vals = [v * 100.0 for _, v in sorted_feats]
+    fig, ax = plt.subplots(figsize=(7.5, 4.8))
+    bars = ax.barh(names, vals, color="#00d2ff", edgecolor="#38bdf8", height=0.62)
+    ax.set_xlabel("Relative Importance (%)")
+    ax.set_title("Computer Vision Feature Importance (Random Forest)", pad=12, fontweight="bold")
+    ax.grid(axis="x", linestyle="--", alpha=0.25, color="#94a3b8")
+    for bar, v in zip(bars, vals):
+        ax.text(v + 0.5, bar.get_y() + bar.get_height() / 2, f"{v:.1f}%", va="center", fontsize=9)
+    ax.set_xlim(0, max(vals) * 1.18)
+    fig.tight_layout()
+    fig.savefig(charts_dir / "feature_importance.png", dpi=160)
+    plt.close(fig)
+
+    # 3. Model Comparison Chart
+    fig, ax = plt.subplots(figsize=(8.0, 4.6))
+    m_names = [b["model"] for b in benchmarks]
+    accs = [b["accuracy"] * 100.0 for b in benchmarks]
+    hf_rec = [b["heavy_fog_recall"] * 100.0 for b in benchmarks]
+    x = np.arange(len(m_names))
+    w = 0.36
+    ax.bar(x - w / 2, accs, width=w, label="Validation Accuracy (%)", color="#38bdf8")
+    ax.bar(x + w / 2, hf_rec, width=w, label="Heavy Fog Recall (%)", color="#f59e0b")
+    ax.set_xticks(x)
+    ax.set_xticklabels(m_names, rotation=18, ha="right")
+    ax.set_ylim(0, 112)
+    ax.set_ylabel("Score (%)")
+    ax.set_title("Classifier Benchmark: Accuracy vs Heavy Fog Recall", pad=12, fontweight="bold")
+    ax.legend(frameon=False, loc="lower right")
+    ax.grid(axis="y", linestyle="--", alpha=0.25, color="#94a3b8")
+    fig.tight_layout()
+    fig.savefig(charts_dir / "model_comparison.png", dpi=160)
+    plt.close(fig)
+
+    # 4. Feature Distributions across Fog Classes
+    core_feats = ["brightness", "contrast", "saturation", "edge_density"]
+    fig, axes = plt.subplots(2, 2, figsize=(9.0, 6.4))
+    palette = {"clear": "#22c55e", "moderate_fog": "#f59e0b", "heavy_fog": "#ef4444"}
+    for ax, feat in zip(axes.flatten(), core_feats):
+        sns.boxplot(
+            data=df,
+            x="label",
+            y=feat,
+            hue="label",
+            order=CLASS_NAMES,
+            palette=palette,
+            legend=False,
+            ax=ax,
+        )
+        ax.set_title(feat.replace("_", " ").title(), fontweight="bold")
+        ax.set_xlabel("")
+        ax.set_xticks([0, 1, 2])
+        ax.set_xticklabels(["Clear", "Moderate", "Heavy"])
+        ax.grid(axis="y", linestyle="--", alpha=0.2, color="#94a3b8")
+    fig.suptitle("Core Computer Vision Feature Distributions by Visibility Class", fontweight="bold", y=0.98)
+    fig.tight_layout()
+    fig.savefig(charts_dir / "feature_distributions.png", dpi=160)
+    plt.close(fig)
+
+
+def train_and_export(dataset_dir: Path = DATASET_DIR, model_dir: Path = MODEL_DIR) -> Dict[str, Any]:
+    """Run full ML training, tuning, evaluation, charting, and model export."""
+    model_dir.mkdir(parents=True, exist_ok=True)
+    df, report = load_and_validate_dataset(dataset_dir, deduplicate=True)
+    if df.empty:
+        raise RuntimeError(f"No valid images found in {dataset_dir}. Run src/generate_dataset.py first.")
+
+    df.to_csv(dataset_dir / "features_extracted.csv", index=False)
+    train_df, val_df, test_df = split_dataset(df, seed=RANDOM_SEED)
