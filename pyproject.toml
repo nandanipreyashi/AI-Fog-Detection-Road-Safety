@@ -1,0 +1,10 @@
+[project]
+name = "ai-fog-detection-road-safety"
+version = "1.0.0"
+description = "AI-Based Fog Detection and Road Safety System using Computer Vision and Random Forest"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
