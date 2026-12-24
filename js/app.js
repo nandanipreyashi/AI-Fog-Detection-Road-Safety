@@ -268,3 +268,125 @@ function renderHistory() {
           ? "badge-clear"
           : item.predictedClass === "moderate_fog"
             ? "badge-moderate"
+            : "badge-heavy";
+      return `
+        <div class="history-item">
+          <img class="history-thumb" src="${item.thumb}" alt="${item.name}" />
+          <div>
+            <strong>${item.name}</strong>
+            <div style="font-size:0.76rem;color:var(--text-muted);">${item.timestamp}</div>
+          </div>
+          <div><span class="badge-pill ${badgeClass}">${item.label}</span></div>
+          <div style="font-family:var(--font-mono);font-size:0.8rem;">
+            Conf: ${(item.confidence * 100).toFixed(1)}%<br />
+            <span style="color:var(--text-muted);">Edges: ${(item.edgeDensity * 100).toFixed(2)}%</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:0.76rem;color:var(--text-secondary);">
+            Y=${item.brightness.toFixed(1)} | σ=${item.contrast.toFixed(1)}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function populateAnalytics(modelData) {
+  const evalData = modelData.evaluation;
+  const ds = modelData.dataset_summary;
+
+  // Hero Telemetry KPIs
+  $("kpi-accuracy").textContent = `${(evalData.test_accuracy * 100).toFixed(1)}%`;
+  $("kpi-heavy-recall").textContent = `${(evalData.heavy_fog_recall * 100).toFixed(1)}%`;
+  $("kpi-trees").textContent = `${modelData.trees.length}`;
+  $("kpi-dataset").textContent = `${ds.valid_images}`;
+
+  const statusPill = $("model-status-pill");
+  statusPill.classList.remove("loading");
+  statusPill.innerHTML = `<span class="status-dot"></span> RF Online • ${modelData.trees.length} Trees`;
+
+  // Per-class metrics table
+  const tbody = $("per-class-tbody");
+  tbody.innerHTML = modelData.classes
+    .map((cls) => {
+      const m = evalData.per_class[cls];
+      const badge =
+        cls === "clear" ? "badge-clear" : cls === "moderate_fog" ? "badge-moderate" : "badge-heavy";
+      return `
+        <tr>
+          <td><span class="badge-pill ${badge}">${modelData.class_labels[cls]}</span></td>
+          <td>${(m.precision * 100).toFixed(1)}%</td>
+          <td><strong>${(m.recall * 100).toFixed(1)}%</strong></td>
+          <td>${(m.f1_score * 100).toFixed(1)}%</td>
+          <td>${m.support}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  // Classifier Benchmark table
+  const benchBody = $("benchmark-tbody");
+  benchBody.innerHTML = modelData.benchmarks
+    .map(
+      (b) => `
+      <tr>
+        <td><strong>${b.model}</strong></td>
+        <td>${(b.accuracy * 100).toFixed(1)}%</td>
+        <td>${(b.macro_f1 * 100).toFixed(1)}%</td>
+        <td>${(b.heavy_fog_recall * 100).toFixed(1)}%</td>
+      </tr>
+    `
+    )
+    .join("");
+}
+
+function initFogLab() {
+  const betaSlider = $("lab-beta-slider");
+  const airSlider = $("lab-airlight-slider");
+  const labCanvas = $("lab-canvas");
+  if (!betaSlider || !airSlider || !labCanvas) return;
+
+  const baseImg = new Image();
+  baseImg.crossOrigin = "anonymous";
+  baseImg.onload = () => {
+    const { imageData } = preprocessImageToRGBA(baseImg, MODEL_IMAGE_WIDTH, MODEL_IMAGE_HEIGHT);
+    state.labBaseImageData = imageData;
+    updateLabFrame();
+  };
+  baseImg.src = "./assets/samples/clear_highway.jpg";
+
+  function updateLabFrame() {
+    if (!state.labBaseImageData || !state.model) return;
+    const beta = parseFloat(betaSlider.value);
+    const airlight = parseInt(airSlider.value, 10);
+    $("lab-beta-val").textContent = `β = ${beta.toFixed(2)}`;
+    $("lab-airlight-val").textContent = `A = ${airlight}`;
+
+    const foggyData = applyKoschmiederFog(state.labBaseImageData, beta, airlight);
+    labCanvas.width = MODEL_IMAGE_WIDTH;
+    labCanvas.height = MODEL_IMAGE_HEIGHT;
+    labCanvas.getContext("2d").putImageData(foggyData, 0, 0);
+
+    const { features } = extractFeaturesAndMaps(foggyData, state.model.preprocessing);
+    const pred = state.model.predict(features);
+
+    const badge = $("lab-pred-badge");
+    badge.textContent = `${pred.guidance.label} (${(pred.confidence * 100).toFixed(1)}%)`;
+    badge.className = `badge-pill ${
+      pred.predictedClass === "clear"
+        ? "badge-clear"
+        : pred.predictedClass === "moderate_fog"
+          ? "badge-moderate"
+          : "badge-heavy"
+    }`;
+
+    $("lab-metrics-line").textContent =
+      `Brightness: ${features.brightness.toFixed(1)} • Contrast: ${features.contrast.toFixed(1)} • Edge Density: ${(features.edge_density * 100).toFixed(2)}% • Dark Channel: ${features.dark_channel_mean.toFixed(1)}`;
+  }
+
+  betaSlider.addEventListener("input", updateLabFrame);
+  airSlider.addEventListener("input", updateLabFrame);
+}
+
+function bindEvents() {
+  const dropzone = $("dropzone");
+  const fileInput = $("file-input");
