@@ -40,3 +40,18 @@ def test_feature_extraction_monotonicity():
 
 def test_feature_vector_order():
     """Verify feature vector ordering matches FEATURE_NAMES."""
+    img = _make_synthetic_test_image(0.3)
+    feat_dict = extract_features_from_rgb(img)
+    vec = features_dict_to_vector(feat_dict)
+    assert vec.shape == (len(FEATURE_NAMES),)
+    for idx, name in enumerate(FEATURE_NAMES):
+        assert np.isclose(vec[idx], feat_dict[name])
+
+
+def test_exported_json_model_matches_sklearn():
+    """Verify exported browser JSON Random Forest produces identical predictions to sklearn."""
+    import joblib
+
+    pkl_path = MODEL_DIR / "rf_model.pkl"
+    json_path = MODEL_DIR / "rf_model.json"
+    if not pkl_path.exists() or not json_path.exists():
