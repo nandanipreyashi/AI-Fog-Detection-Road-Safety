@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About &amp; Methodology — FogGuard AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <div class="bg-grid-overlay" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2">
+            <path d="M2 12h4l3-7 4 14 3-7h6" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">FogGuard AI</span>
+          <span class="brand-sub">TECHNICAL ARCHITECTURE &amp; METHODOLOGY</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="./index.html">Dashboard</a></li>
+          <li><a href="./index.html#analyzer">Analyzer</a></li>
+          <li><a href="./index.html#fog-lab">Fog Lab</a></li>
+          <li><a href="./index.html#analytics">Benchmarks</a></li>
+          <li><a href="./about.html" class="active">About &amp; Theory</a></li>
+        </ul>
+      </nav>
+
+      <a href="./index.html#analyzer" class="btn btn-primary btn-sm">Open Analyzer</a>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="display:grid;gap:28px;">
+      <!-- Problem & Objectives -->
+      <div class="panel">
+        <div class="section-eyebrow">Project Overview</div>
+        <h1 style="font-family:var(--font-display);font-size:2rem;margin-bottom:12px;">
+          AI-Based Fog Detection and Road Safety System
+        </h1>
+        <p style="color:var(--text-secondary);margin-bottom:18px;">
+          Dense winter fog degrades highway visibility, obscures lane boundaries, and compresses driver reaction windows.
+          Traditional regional weather advisories lack per-camera granularity. <strong>FogGuard AI</strong> demonstrates
+          an end-to-end Computer Vision + Machine Learning prototype that extracts physical visibility cues from road
+          imagery and classifies scenes into <strong>Clear Road</strong>, <strong>Moderate Fog</strong>, and
+          <strong>Heavy Fog</strong> — running inference directly in the browser for zero-backend GitHub Pages hosting.
+        </p>
+
+        <div class="prose-grid">
+          <div class="math-card">
+            <h3 style="font-family:var(--font-display);font-size:1.05rem;margin-bottom:6px;">Core Objectives</h3>
+            <ul style="padding-left:18px;color:var(--text-secondary);font-size:0.88rem;display:grid;gap:6px;">
+              <li>Build a leakage-free dataset pipeline with SHA-256 &amp; perceptual dHash deduplication.</li>
+              <li>Extract reproducible Computer Vision &amp; atmospheric scattering features in Python and JavaScript.</li>
+              <li>Train and tune a Random Forest classifier prioritizing <strong>Heavy Fog Recall</strong>.</li>
+              <li>Export the trained decision trees to JSON for 100% client-side GitHub Pages inference.</li>
+            </ul>
+          </div>
+          <div class="math-card">
+            <h3 style="font-family:var(--font-display);font-size:1.05rem;margin-bottom:6px;">Model Confidence vs. Fog Probability</h3>
+            <p style="color:var(--text-secondary);font-size:0.88rem;">
+              The percentage reported by <code>predict_proba()</code> (and our browser tree voter) represents the
+              <strong>fraction of decision trees</strong> voting for a class. It is a measure of internal ensemble
+              agreement on the extracted features — not a calibrated physical meteorological probability.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Architecture SVG -->
+      <div class="panel">
+        <div class="section-eyebrow">End-to-End Architecture</div>
+        <h2 class="section-title" style="margin-bottom:16px;">Training-to-Browser Deployment Pipeline</h2>
+        <div style="overflow-x:auto;padding:8px 0;">
+          <svg viewBox="0 0 980 210" style="width:100%;min-width:680px;height:auto;" role="img" aria-label="System Architecture Flowchart">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#00e5ff" />
+              </marker>
+            </defs>
+            <g font-family="Inter, sans-serif" font-size="13" fill="#f1f5f9">
+              <rect x="12" y="45" width="145" height="90" rx="12" fill="#0d1628" stroke="#38bdf8" stroke-width="1.5" />
+              <text x="84" y="82" text-anchor="middle" font-weight="700">1. Road Dataset</text>
+              <text x="84" y="104" text-anchor="middle" fill="#94a3b8" font-size="11">SHA-256 + dHash</text>
+              <text x="84" y="120" text-anchor="middle" fill="#94a3b8" font-size="11">70/15/15 Split</text>
