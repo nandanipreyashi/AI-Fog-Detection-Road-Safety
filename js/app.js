@@ -390,3 +390,102 @@ function initFogLab() {
 function bindEvents() {
   const dropzone = $("dropzone");
   const fileInput = $("file-input");
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropzone.classList.add("drag-over");
+  });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag-over"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("drag-over");
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleUploadedFile(file);
+  });
+
+  fileInput.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (file) handleUploadedFile(file);
+  });
+
+  function handleUploadedFile(file) {
+    if (!file.type.startsWith("image/")) {
+      alert("Please upload a valid image file (JPG, PNG, WebP, BMP).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      document.querySelectorAll(".sample-chip").forEach((b) => b.classList.remove("selected"));
+      loadImageElement(evt.target.result, file.name, { autoAnalyze: true, recordHistory: true });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  $("analyze-btn").addEventListener("click", () => analyzeCurrentImage({ recordHistory: true }));
+
+  document.querySelectorAll(".lens-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".lens-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      state.activeLens = tab.dataset.lens;
+      renderStageLens();
+    });
+  });
+
+  document.querySelectorAll("[data-history-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-history-filter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.historyFilter = btn.dataset.historyFilter;
+      renderHistory();
+    });
+  });
+
+  $("clear-history-btn").addEventListener("click", () => {
+    localStorage.removeItem(HISTORY_KEY);
+    renderHistory();
+  });
+
+  $("export-history-btn").addEventListener("click", () => {
+    const items = getHistory();
+    if (!items.length) return;
+    const header = "timestamp,image,prediction,confidence,brightness,contrast,edge_density\n";
+    const rows = items
+      .map(
+        (i) =>
+          `"${i.timestamp}","${i.name}","${i.label}",${i.confidence},${i.brightness},${i.contrast},${i.edgeDensity}`
+      )
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "fogguard_history.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
+async function bootstrap() {
+  startAmbientCanvas($("ambient-canvas"));
+  renderSampleGallery();
+  renderHistory();
+  bindEvents();
+
+  try {
+    state.model = await RandomForestBrowserModel.load("./model/rf_model.json");
+    populateAnalytics(state.model.modelData);
+    loadImageElement(SAMPLE_SCENES[0].src, `${SAMPLE_SCENES[0].id}.jpg`, {
+      autoAnalyze: true,
+      recordHistory: false,
+    });
+    initFogLab();
+  } catch (err) {
+    console.error(err);
+    const pill = $("model-status-pill");
+    pill.textContent = "Model Load Error";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", bootstrap);
