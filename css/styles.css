@@ -704,3 +704,224 @@ body {
   transform: rotate(-90deg);
 }
 
+.gauge-track {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.16);
+  stroke-width: 8;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: var(--accent-cyan);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
+}
+
+.gauge-center {
+  position: absolute;
+  text-align: center;
+}
+
+.gauge-pct {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  display: block;
+}
+
+.gauge-sub {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-secondary);
+}
+
+/* Probability Bars */
+.prob-list {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.prob-row {
+  display: grid;
+  grid-template-columns: 112px 1fr 54px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.83rem;
+}
+
+.prob-bar-bg {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  overflow: hidden;
+}
+
+.prob-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s ease;
+}
+
+.prob-clear { background: var(--clear-color); }
+.prob-moderate { background: var(--moderate-color); }
+.prob-heavy { background: var(--heavy-color); }
+
+/* Advisory Telemetry Pills */
+.advisory-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.advisory-mini {
+  background: rgba(6, 11, 22, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.advisory-mini-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.advisory-mini-val {
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-top: 3px;
+}
+
+.safety-list {
+  background: rgba(6, 11, 22, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.safety-list h4 {
+  font-size: 0.86rem;
+  font-family: var(--font-display);
+  margin-bottom: 8px;
+  color: var(--accent-blue);
+}
+
+.safety-list ul {
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+/* 8 Extracted Feature Grid */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.feature-card {
+  background: rgba(6, 11, 22, 0.62);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+
+.feature-card.core {
+  border-color: rgba(0, 229, 255, 0.28);
+}
+
+.feature-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.feature-name {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.feature-val {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.feature-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.15);
+  margin-top: 7px;
+  overflow: hidden;
+}
+
+.feature-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #00e5ff);
+  transition: width 0.4s ease;
+}
+
+.disclaimer-note {
+  margin-top: 14px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  border-left: 2px solid var(--border-bright);
+  padding-left: 10px;
+}
+
+/* ==========================================================================
+   Interactive Koschmieder Fog Simulator Lab
+   ========================================================================== */
+.lab-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.slider-group {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.slider-row label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+.formula-pill {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  background: rgba(6, 11, 22, 0.8);
+  border: 1px solid var(--border-subtle);
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--accent-cyan);
+  margin-bottom: 16px;
+}
+
+/* ==========================================================================
+   Analytics & Charts Grid
+   ========================================================================== */
