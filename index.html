@@ -145,3 +145,141 @@
       <div class="container">
         <div class="section-header">
           <div>
+            <div class="section-eyebrow">Interactive Perception Console</div>
+            <h2 class="section-title">Fog Detection &amp; Computer Vision Inspector</h2>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Left: Upload, CV Inspector Canvas & Sample Picker -->
+          <div class="panel">
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload road image">
+              <input id="file-input" type="file" accept="image/*" hidden />
+              <div class="dropzone-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <div class="dropzone-title">Drop a road image here or click to browse</div>
+              <div class="dropzone-hint">Processed 100% locally in your browser (JPG, PNG, WebP)</div>
+            </div>
+
+            <div class="inspector-tabs" role="tablist" aria-label="Computer Vision Lens">
+              <button type="button" class="lens-tab active" data-lens="original">Original RGB</button>
+              <button type="button" class="lens-tab" data-lens="sobel">Sobel Edge Map</button>
+              <button type="button" class="lens-tab" data-lens="dark_channel">Dark Channel Haze</button>
+              <button type="button" class="lens-tab" data-lens="histogram">Luminance Histogram</button>
+            </div>
+
+            <div class="canvas-stage">
+              <canvas id="inspector-canvas" width="320" height="240"></canvas>
+              <div id="canvas-caption" class="canvas-caption">Waiting for input…</div>
+            </div>
+
+            <div class="analyze-bar">
+              <span id="file-meta" class="file-meta">No file selected</span>
+              <button id="analyze-btn" type="button" class="btn btn-primary btn-sm">Re-Run Analysis</button>
+            </div>
+
+            <div class="samples-block">
+              <div class="samples-label">
+                <span>Quick Test Road Scenes (From Dataset)</span>
+                <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">1-Click Load</span>
+              </div>
+              <div id="samples-grid" class="samples-grid"></div>
+            </div>
+          </div>
+
+          <!-- Right: Safety HUD, Probabilities & 8 Features -->
+          <div class="panel">
+            <div id="severity-banner" class="severity-banner severity-clear">
+              <div>
+                <div id="alert-tag" class="alert-tag">INITIALIZING</div>
+                <div id="predicted-label" class="predicted-class-title">Loading…</div>
+                <div id="predicted-summary" class="predicted-summary">Preparing Computer Vision pipeline…</div>
+              </div>
+              <div class="gauge-box" aria-label="Model Confidence Gauge">
+                <svg class="gauge-svg" viewBox="0 0 96 96">
+                  <circle class="gauge-track" cx="48" cy="48" r="38"></circle>
+                  <circle id="gauge-fill" class="gauge-fill" cx="48" cy="48" r="38"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <span id="gauge-pct" class="gauge-pct">—</span>
+                  <span class="gauge-sub">CONFIDENCE</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="prob-list">
+              <div class="prob-row">
+                <span>Clear Road</span>
+                <div class="prob-bar-bg"><div id="prob-clear-bar" class="prob-bar-fill prob-clear" style="width:0%"></div></div>
+                <span id="prob-clear-val" style="font-family:var(--font-mono);text-align:right;">0%</span>
+              </div>
+              <div class="prob-row">
+                <span>Moderate Fog</span>
+                <div class="prob-bar-bg"><div id="prob-moderate-bar" class="prob-bar-fill prob-moderate" style="width:0%"></div></div>
+                <span id="prob-moderate-val" style="font-family:var(--font-mono);text-align:right;">0%</span>
+              </div>
+              <div class="prob-row">
+                <span>Heavy Fog</span>
+                <div class="prob-bar-bg"><div id="prob-heavy-bar" class="prob-bar-fill prob-heavy" style="width:0%"></div></div>
+                <span id="prob-heavy-val" style="font-family:var(--font-mono);text-align:right;">0%</span>
+              </div>
+            </div>
+
+            <div class="advisory-meta-grid">
+              <div class="advisory-mini">
+                <div class="advisory-mini-label">Est. Visibility</div>
+                <div id="advisory-visibility" class="advisory-mini-val">—</div>
+              </div>
+              <div class="advisory-mini">
+                <div class="advisory-mini-label">Speed Guidance</div>
+                <div id="advisory-speed" class="advisory-mini-val">—</div>
+              </div>
+              <div class="advisory-mini">
+                <div class="advisory-mini-label">Lighting Mode</div>
+                <div id="advisory-lights" class="advisory-mini-val">—</div>
+              </div>
+            </div>
+
+            <div class="safety-list">
+              <h4>Road Safety Recommendations</h4>
+              <ul id="safety-recommendations">
+                <li>Waiting for prediction…</li>
+              </ul>
+            </div>
+
+            <div class="samples-label" style="margin-bottom:8px;">
+              <span>Extracted Computer Vision Features (8 Metrics)</span>
+              <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">Cyan Border = Core 4</span>
+            </div>
+            <div id="features-grid" class="features-grid"></div>
+
+            <p class="disclaimer-note">
+              Decision-support prototype: model confidence reflects Random Forest tree vote proportions,
+              not calibrated meteorological probability. Always follow official traffic &amp; weather advisories.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Koschmieder Fog Simulator Lab -->
+    <section id="fog-lab" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Physics-Informed Live Sandbox</div>
+            <h2 class="section-title">Koschmieder Atmospheric Fog Simulator Lab</h2>
+          </div>
+        </div>
+
+        <div class="panel lab-grid">
+          <div>
+            <div class="formula-pill">I(x) = J(x) · e<sup>−β·d(x)</sup> + A · (1 − e<sup>−β·d(x)</sup>)</div>
+            <p style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:18px;">
+              Drag the atmospheric extinction coefficient (<strong>β</strong>) and airlight luminance (<strong>A</strong>)
+              below to physically synthesize fog over a clear highway scene and watch the Random Forest classifier
