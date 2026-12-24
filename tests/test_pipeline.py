@@ -55,3 +55,35 @@ def test_exported_json_model_matches_sklearn():
     pkl_path = MODEL_DIR / "rf_model.pkl"
     json_path = MODEL_DIR / "rf_model.json"
     if not pkl_path.exists() or not json_path.exists():
+        return  # Model generated during training step
+
+    sk_model = joblib.load(pkl_path)
+    with json_path.open("r", encoding="utf-8") as f:
+        exported = json.load(f)
+
+    assert exported["classes"] == CLASS_NAMES
+    assert exported["features"] == FEATURE_NAMES
+    assert len(exported["trees"]) == len(sk_model.estimators_)
+
+    for fog_level in (0.05, 0.55, 0.90):
+        img = _make_synthetic_test_image(fog_level)
+        _, vec = extract_features_from_rgb(img), None
+        vec = features_dict_to_vector(extract_features_from_rgb(img))
+        sk_probs = sk_model.predict_proba(vec.reshape(1, -1))[0]
+
+        # Traverse exported JSON trees exactly as js/rf-inference.js does
+        js_probs = np.zeros(len(CLASS_NAMES), dtype=np.float64)
+        for tree in exported["trees"]:
+            node = 0
+            while tree["children_left"][node] != -1:
+                feat_idx = tree["feature"][node]
+                thresh = tree["threshold"][node]
+                if float(vec[feat_idx]) <= thresh:
+                    node = tree["children_left"][node]
+                else:
+                    node = tree["children_right"][node]
+            js_probs += np.array(tree["value"][node], dtype=np.float64)
+        js_probs /= len(exported["trees"])
+
+        assert np.allclose(sk_probs, js_probs, atol=1e-4)
+        assert int(np.argmax(sk_probs)) == int(np.argmax(js_probs))
