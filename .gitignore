@@ -1,0 +1,30 @@
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Large generated training dataset images (kept locally; use src/generate_dataset.py to regenerate)
+dataset/clear/*.jpg
+dataset/clear/*.png
+dataset/moderate_fog/*.jpg
+dataset/moderate_fog/*.png
+dataset/heavy_fog/*.jpg
+dataset/heavy_fog/*.png
+dataset/features_extracted.csv
+
+# Keep folder structure & sample metadata
+!dataset/.gitkeep
+!dataset/clear/.gitkeep
+!dataset/moderate_fog/.gitkeep
+!dataset/heavy_fog/.gitkeep
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
