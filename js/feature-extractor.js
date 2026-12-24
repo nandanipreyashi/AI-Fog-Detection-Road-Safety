@@ -67,3 +67,83 @@ export function extractFeaturesAndMaps(imageData, config = DEFAULT_CONFIG) {
     const g = data[i + 1];
     const b = data[i + 2];
 
+    const y = 0.299 * r + 0.587 * g + 0.114 * b;
+    gray[p] = y;
+    sumGray += y;
+
+    const bin = Math.min(255, Math.max(0, Math.round(y)));
+    histogram[bin]++;
+
+    const cMax = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const cMin = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    minRgb[p] = cMin;
+
+    const sat = cMax > 0 ? (255.0 * (cMax - cMin)) / cMax : 0.0;
+    sumSat += sat;
+    sumColorAtten += cMax - sat;
+  }
+
+  const brightness = sumGray / totalPixels;
+  const saturation = sumSat / totalPixels;
+  const colorAttenuation = sumColorAtten / totalPixels;
+
+  // Global luminance standard deviation (contrast)
+  let sumSqDiff = 0;
+  for (let p = 0; p < totalPixels; p++) {
+    const diff = gray[p] - brightness;
+    sumSqDiff += diff * diff;
+  }
+  const contrast = Math.sqrt(sumSqDiff / totalPixels);
+
+  // 3x3 Sobel Edge Magnitude + 3x3 Laplacian (replicate border clamping)
+  const sobelMap = new Float32Array(totalPixels);
+  const lapValues = new Float32Array(totalPixels);
+  let edgeCount = 0;
+  let lapSum = 0;
+
+  const maxX = width - 1;
+  const maxY = height - 1;
+
+  for (let y = 0; y < height; y++) {
+    const ym1 = clampIndex(y - 1, maxY) * width;
+    const y0 = y * width;
+    const yp1 = clampIndex(y + 1, maxY) * width;
+
+    for (let x = 0; x < width; x++) {
+      const xm1 = clampIndex(x - 1, maxX);
+      const xp1 = clampIndex(x + 1, maxX);
+
+      const p00 = gray[ym1 + xm1];
+      const p01 = gray[ym1 + x];
+      const p02 = gray[ym1 + xp1];
+      const p10 = gray[y0 + xm1];
+      const p11 = gray[y0 + x];
+      const p12 = gray[y0 + xp1];
+      const p20 = gray[yp1 + xm1];
+      const p21 = gray[yp1 + x];
+      const p22 = gray[yp1 + xp1];
+
+      const gx = -p00 + p02 - 2 * p10 + 2 * p12 - p20 + p22;
+      const gy = -p00 - 2 * p01 - p02 + p20 + 2 * p21 + p22;
+      const mag = Math.hypot(gx, gy);
+      const idx = y0 + x;
+      sobelMap[idx] = mag;
+      if (mag > sobelThreshold) {
+        edgeCount++;
+      }
+
+      const lap = p01 + p10 + p12 + p21 - 4 * p11;
+      lapValues[idx] = lap;
+      lapSum += lap;
+    }
+  }
+
+  const edgeDensity = edgeCount / totalPixels;
+  const lapMean = lapSum / totalPixels;
+  let lapVarSum = 0;
+  for (let p = 0; p < totalPixels; p++) {
+    const d = lapValues[p] - lapMean;
+    lapVarSum += d * d;
+  }
+  const laplacianVariance = lapVarSum / totalPixels;
+
