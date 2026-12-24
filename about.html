@@ -97,3 +97,103 @@
               <text x="84" y="82" text-anchor="middle" font-weight="700">1. Road Dataset</text>
               <text x="84" y="104" text-anchor="middle" fill="#94a3b8" font-size="11">SHA-256 + dHash</text>
               <text x="84" y="120" text-anchor="middle" fill="#94a3b8" font-size="11">70/15/15 Split</text>
+
+              <line x1="157" y1="90" x2="195" y2="90" stroke="#00e5ff" stroke-width="2" marker-end="url(#arrow)" />
+
+              <rect x="197" y="45" width="155" height="90" rx="12" fill="#0d1628" stroke="#38bdf8" stroke-width="1.5" />
+              <text x="274" y="82" text-anchor="middle" font-weight="700">2. CV Preprocessing</text>
+              <text x="274" y="104" text-anchor="middle" fill="#94a3b8" font-size="11">320×240 RGB</text>
+              <text x="274" y="120" text-anchor="middle" fill="#94a3b8" font-size="11">8 Vision Features</text>
+
+              <line x1="352" y1="90" x2="390" y2="90" stroke="#00e5ff" stroke-width="2" marker-end="url(#arrow)" />
+
+              <rect x="392" y="45" width="165" height="90" rx="12" fill="#0d1628" stroke="#00e5ff" stroke-width="1.8" />
+              <text x="474" y="82" text-anchor="middle" font-weight="700">3. Random Forest</text>
+              <text x="474" y="104" text-anchor="middle" fill="#94a3b8" font-size="11">GridSearchCV (5-Fold)</text>
+              <text x="474" y="120" text-anchor="middle" fill="#10b981" font-size="11">Heavy Fog Recall Focus</text>
+
+              <line x1="557" y1="90" x2="595" y2="90" stroke="#00e5ff" stroke-width="2" marker-end="url(#arrow)" />
+
+              <rect x="597" y="45" width="165" height="90" rx="12" fill="#0d1628" stroke="#38bdf8" stroke-width="1.5" />
+              <text x="679" y="82" text-anchor="middle" font-weight="700">4. JSON Tree Export</text>
+              <text x="679" y="104" text-anchor="middle" fill="#94a3b8" font-size="11">model/rf_model.json</text>
+              <text x="679" y="120" text-anchor="middle" fill="#94a3b8" font-size="11">Python ↔ JS Parity</text>
+
+              <line x1="762" y1="90" x2="800" y2="90" stroke="#00e5ff" stroke-width="2" marker-end="url(#arrow)" />
+
+              <rect x="802" y="45" width="165" height="90" rx="12" fill="#0d1628" stroke="#10b981" stroke-width="1.8" />
+              <text x="884" y="82" text-anchor="middle" font-weight="700">5. GitHub Pages UI</text>
+              <text x="884" y="104" text-anchor="middle" fill="#94a3b8" font-size="11">Browser Inference</text>
+              <text x="884" y="120" text-anchor="middle" fill="#94a3b8" font-size="11">Road Safety HUD</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Mathematical Formulations -->
+      <div class="panel">
+        <div class="section-eyebrow">Computer Vision Mathematics</div>
+        <h2 class="section-title" style="margin-bottom:16px;">Feature Extraction &amp; Scattering Equations</h2>
+        <div class="prose-grid">
+          <div class="math-card">
+            <strong>1. Brightness &amp; Contrast (ITU-R BT.601)</strong>
+            <code>Y = 0.299R + 0.587G + 0.114B | μ = mean(Y), σ = std(Y)</code>
+            <p style="font-size:0.84rem;color:var(--text-secondary);">Fog scatters ambient sky light across pixels, compressing global contrast σ.</p>
+          </div>
+          <div class="math-card">
+            <strong>2. Saturation &amp; Color Attenuation (V − S)</strong>
+            <code>S = 255 · (max(RGB) − min(RGB)) / max(RGB) | CAP = mean(V − S)</code>
+            <p style="font-size:0.84rem;color:var(--text-secondary);">Atmospheric haze desaturates road colors while boosting brightness, raising V − S.</p>
+          </div>
+          <div class="math-card">
+            <strong>3. Sobel Edge Density &amp; Laplacian Variance</strong>
+            <code>M = √(Gx² + Gy²), EdgeDensity = mean(M &gt; 80) | Var(∇²Y)</code>
+            <p style="font-size:0.84rem;color:var(--text-secondary);">Measures high-frequency lane lines, poles, and vehicles lost under dense fog.</p>
+          </div>
+          <div class="math-card">
+            <strong>4. Dark Channel Prior &amp; Local RMS Contrast</strong>
+            <code>J_dark(x) = min_{y∈Ω(x)} min_{c∈RGB} I_c(y)</code>
+            <p style="font-size:0.84rem;color:var(--text-secondary);">In clear outdoor scenes dark shadows keep J_dark near 0; fog lifts it toward airlight A.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Limitations & Future Scope -->
+      <div class="panel">
+        <div class="section-eyebrow">Critical Evaluation</div>
+        <h2 class="section-title" style="margin-bottom:16px;">Limitations &amp; Future Enhancements</h2>
+        <div class="prose-grid">
+          <div class="math-card">
+            <h3 style="font-family:var(--font-display);font-size:1rem;margin-bottom:8px;">Current Limitations</h3>
+            <ul style="padding-left:18px;color:var(--text-secondary);font-size:0.86rem;display:grid;gap:6px;">
+              <li>Nighttime scenes, heavy rain, or motion blur can also reduce contrast and edge density.</li>
+              <li>Decision-support prototype only; not certified for autonomous vehicle control.</li>
+              <li>Initial model is trained on Koschmieder-synthesized highway scenes and should be fine-tuned with dashcam datasets (e.g., DAWN / Foggy Cityscapes) for production use.</li>
+            </ul>
+          </div>
+          <div class="math-card">
+            <h3 style="font-family:var(--font-display);font-size:1rem;margin-bottom:8px;">Future Roadmap</h3>
+            <ul style="padding-left:18px;color:var(--text-secondary);font-size:0.86rem;display:grid;gap:6px;">
+              <li>Real-time dashcam video stream processing via WebRTC / TensorFlow.js CNN comparison.</li>
+              <li>Fusion with OpenWeatherMap / METAR meteorological visibility feeds.</li>
+              <li>Calibrated depth-to-visibility meter estimation using lane geometry landmarks.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><strong>FogGuard AI</strong> — Technical Documentation Portal</div>
+      <div><a href="./index.html" style="color:var(--accent-cyan);text-decoration:none;">← Back to Live Dashboard</a></div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { startAmbientCanvas } from "./js/cv-visualizer.js";
+    startAmbientCanvas(document.getElementById("ambient-canvas"));
+  </script>
+</body>
+</html>
