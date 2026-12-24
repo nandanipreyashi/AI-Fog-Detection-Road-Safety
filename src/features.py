@@ -122,3 +122,38 @@ def extract_features_from_rgb(rgb: np.ndarray) -> Dict[str, float]:
     dark_channel = compute_dark_channel(rgb_std)
     dark_channel_mean = float(np.mean(dark_channel))
 
+    # 7. Laplacian Variance (3x3 kernel [0,1,0; 1,-4,1; 0,1,0])
+    lap = cv2.Laplacian(gray, cv2.CV_32F, ksize=1, borderType=cv2.BORDER_REPLICATE)
+    laplacian_variance = float(np.var(lap))
+
+    # 8. Local RMS Contrast across 40x40 non-overlapping blocks
+    h, w = gray.shape
+    block_stds = []
+    for y in range(0, h - LOCAL_BLOCK_SIZE + 1, LOCAL_BLOCK_SIZE):
+        for x in range(0, w - LOCAL_BLOCK_SIZE + 1, LOCAL_BLOCK_SIZE):
+            block_stds.append(float(np.std(gray[y : y + LOCAL_BLOCK_SIZE, x : x + LOCAL_BLOCK_SIZE])))
+    local_rms_contrast = float(np.mean(block_stds)) if block_stds else contrast
+
+    features = {
+        "brightness": round(brightness, 6),
+        "contrast": round(contrast, 6),
+        "saturation": round(saturation, 6),
+        "edge_density": round(edge_density, 6),
+        "dark_channel_mean": round(dark_channel_mean, 6),
+        "color_attenuation": round(color_attenuation, 6),
+        "laplacian_variance": round(laplacian_variance, 6),
+        "local_rms_contrast": round(local_rms_contrast, 6),
+    }
+    return features
+
+
+def features_dict_to_vector(features: Dict[str, float]) -> np.ndarray:
+    """Convert a feature dictionary into an ordered 1D float32 vector."""
+    return np.array([features[name] for name in FEATURE_NAMES], dtype=np.float32)
+
+
+def extract_features_from_path(image_path: str | Path) -> Tuple[Dict[str, float], np.ndarray]:
+    """Load, preprocess, and extract ordered features from an image file path."""
+    rgb = load_and_preprocess(image_path)
+    feat_dict = extract_features_from_rgb(rgb)
+    return feat_dict, features_dict_to_vector(feat_dict)
