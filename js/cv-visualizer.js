@@ -159,3 +159,49 @@ export function applyKoschmiederFog(sourceImageData, beta, airlight = 228) {
   }
   return out;
 }
+
+/**
+ * Subtle drifting fog particle canvas background.
+ */
+export function startAmbientCanvas(canvas) {
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  let width = (canvas.width = window.innerWidth);
+  let height = (canvas.height = window.innerHeight);
+
+  const particles = Array.from({ length: 24 }, () => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    r: 90 + Math.random() * 180,
+    vx: (Math.random() - 0.5) * 0.35,
+    vy: (Math.random() - 0.5) * 0.18,
+    alpha: 0.018 + Math.random() * 0.025,
+  }));
+
+  window.addEventListener("resize", () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  function frame() {
+    ctx.clearRect(0, 0, width, height);
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < -p.r) p.x = width + p.r;
+      if (p.x > width + p.r) p.x = -p.r;
+      if (p.y < -p.r) p.y = height + p.r;
+      if (p.y > height + p.r) p.y = -p.r;
+
+      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      grad.addColorStop(0, `rgba(56, 189, 248, ${p.alpha})`);
+      grad.addColorStop(1, "rgba(5, 9, 18, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
